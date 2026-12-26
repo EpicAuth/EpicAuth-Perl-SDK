@@ -1,0 +1,9 @@
+Revision history for EpicAuth-SDK
+
+0.1.0  2026-12-26
+    - Initial release of the official EpicAuth::SDK Perl SDK for EpicAuth API v1.3.
+    - Encapsulated single-instance session lifecycle with redacted stringification.
+    - Immutable read-only UserData, AppData, Subscription, ChatMessage, and TwoFactorData snapshots.
+    - Ed25519 response signature verification (Crypt::PK::Ed25519 / Crypt::NaCl::Sodium with pure-Perl RFC 8032 fallback) and 25-second anti-replay clock-desync protection.
+    - Full EpicAuth API v1.3 coverage: init, license, login, register, upgrade, check, check_blacklist, var, get_var, set_var, ban, file, webhook, log, fetch_online, fetch_stats, chat_get, chat_send, change_username, logout, enable_2fa, disable_2fa.
+    - Cross-platform HWID resolution (Windows Registry/WMIC, Linux machine-id, macOS ioreg, SHA-256 fallback).

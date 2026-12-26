@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Verify, Build CPAN Tarball & Create GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Perl 5.44
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: "5.44"
+
+      - name: Install dependencies (with recommended CryptX)
+        run: cpanm --notest --with-recommends --installdeps .
+
+      - name: Verify tag matches EpicAuth::SDK VERSION
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          MOD_VERSION="$(perl -Ilib -MEpicAuth::SDK -e 'print $EpicAuth::SDK::VERSION')"
+          if [ "$TAG_VERSION" != "$MOD_VERSION" ]; then
+            echo "Tag version ($TAG_VERSION) does not match EpicAuth::SDK::VERSION ($MOD_VERSION)"
+            exit 1
+          fi
+
+      - name: Syntax check all modules
+        run: |
+          find lib examples -type f \( -name '*.pm' -o -name '*.pl' \) -print0 | xargs -0 -n1 perl -Ilib -c
+
+      - name: Run full test suite
+        run: prove -lr t
+
+      - name: Build CPAN-ready distribution tarball
+        run: |
+          perl Makefile.PL
+          make manifest
+          make disttest
+          make dist
+          ls -la EpicAuth-SDK-*.tar.gz
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: EpicAuth-SDK-*.tar.gz
+          body: |
+            ## CPAN / MetaCPAN Publishing (PAUSE)
+
+            Download the attached `EpicAuth-SDK-*.tar.gz` tarball and upload it to **PAUSE** (`https://pause.perl.org`) via the web UI or `cpan-upload`:
+
+            ```bash
+            cpan-upload -u YOUR_PAUSE_ID EpicAuth-SDK-*.tar.gz
+            ```
+
+            MetaCPAN will automatically index the distribution once PAUSE finishes processing.

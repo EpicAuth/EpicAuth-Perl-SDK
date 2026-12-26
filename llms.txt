@@ -1,0 +1,58 @@
+# EpicAuth Perl SDK (`EpicAuth::SDK`)
+
+> Official Perl SDK for [EpicAuth](https://epicauth.cc) (API v1.3) — software licensing, user authentication, HWID locking, remote variables, protected files, webhooks, chat, 2FA, and Ed25519-verified sessions.
+
+## Installation
+
+```bash
+cpanm EpicAuth::SDK
+```
+
+Or from GitHub:
+
+```bash
+cpanm https://github.com/EpicAuth/EpicAuth-Perl-SDK.git
+```
+
+(Recommended: install `CryptX` for native C Ed25519 speed; otherwise the built-in RFC 8032 pure-Perl verifier is used automatically.)
+
+## Core Rules (Read Before Integrating)
+
+1. **Ask the user for real credentials**: Before generating final runnable code, ask the user for their `name`, `ownerid`, and `version` from **https://epicauth.cc/app**, and prefer loading them from environment variables (`EPICAUTH_APP_NAME`, `EPICAUTH_OWNER_ID`, `EPICAUTH_APP_VERSION`, `EPICAUTH_LICENSE`, `EPICAUTH_USERNAME`, `EPICAUTH_PASSWORD`).
+2. **Single-Instance Session Lifecycle**: Construct `EpicAuth::SDK` **once** via `EpicAuth::SDK->new(...)`, call `$client->init()` **once**, and reuse that same instance for every subsequent call (`license`, `login`, `var`, `get_var`, `set_var`, `file`, `check`, `logout`, etc.). Never recreate the client per request or pass `session_id` manually.
+3. **Immutable Snapshots & Redacted State**: `session_id` is encapsulated in private inside-out state (invisible to `Data::Dumper` and stringification). `user_data()` and `app_data()` return locked-hash read-only snapshots.
+
+## Minimal Quickstart
+
+```perl
+use strict;
+use warnings;
+use EpicAuth::SDK;
+
+my $client = EpicAuth::SDK->new(
+    name    => $ENV{EPICAUTH_APP_NAME}    // '',
+    ownerid => $ENV{EPICAUTH_OWNER_ID}    // '',
+    version => $ENV{EPICAUTH_APP_VERSION} // '',
+);
+
+$client->init();
+$client->license(key => $ENV{EPICAUTH_LICENSE} // '');
+
+if (my $user = $client->user_data) {
+    print "Authenticated as ", $user->username, " (", $user->subscription, ")\n";
+}
+```
+
+## Documentation
+
+- [AI Integration Guide](AGENTS.md): Mandatory rules for AI coding assistants (credential prompts, single-instance lifecycle, verified Perl API signatures).
+- [Getting Started](docs/getting-started.md): Installation via `cpanm` / GitHub, obtaining credentials from https://epicauth.cc/app, and minimal working examples.
+- [Session Lifecycle & Security](docs/session-lifecycle.md): Encapsulated inside-out session state, stringification/`Data::Dumper` redaction, immutable snapshots, and Ed25519 anti-replay verification.
+- [API Reference](docs/api-reference.md): Complete method signatures, option fields, read-only snapshot models, and structured exception classes.
+- [README](README.md): Project overview, quickstart examples, and PAUSE/CPAN release guide.
+
+## Examples
+
+- [License Auth](examples/license_auth.pl): License key authentication CLI reading credentials from environment variables.
+- [User Login](examples/login_user.pl): Username/password login with optional 2FA and application stats.
+- [Interactive Console Auth](examples/console_auth.pl): Interactive CLI supporting license, login, register, and upgrade flows.

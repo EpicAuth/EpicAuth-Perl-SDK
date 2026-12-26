@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    name: Test (Perl ${{ matrix.perl }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        perl: ["5.32", "5.36", "5.38", "5.40", "5.42", "5.44"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Perl ${{ matrix.perl }}
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: ${{ matrix.perl }}
+
+      - name: Install dependencies (with recommended CryptX)
+        run: cpanm --notest --with-recommends --installdeps .
+
+      - name: Syntax check all Perl modules and examples
+        run: |
+          find lib examples -type f \( -name '*.pm' -o -name '*.pl' \) -print0 | xargs -0 -n1 perl -Ilib -c
+
+      - name: Run test suite
+        run: prove -lr t
+
+      - name: Verify CPAN distribution build (Makefile.PL + make disttest)
+        run: |
+          perl Makefile.PL
+          make manifest
+          make disttest
